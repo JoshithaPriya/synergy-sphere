@@ -58,6 +58,8 @@ export default function ProjectWorkspace({ params }: { params: { id: string } })
   })
   const [newMemberEmail, setNewMemberEmail] = useState("")
   const [newMemberRole, setNewMemberRole] = useState("")
+  const [newMemberName, setNewMemberName] = useState("")
+
 
   useEffect(() => {
     const projects = JSON.parse(localStorage.getItem("synergy-projects") || "[]")
@@ -155,35 +157,44 @@ export default function ProjectWorkspace({ params }: { params: { id: string } })
   }
 
   const handleAddMember = () => {
-    if (!newMemberEmail.trim() || !newMemberRole || !project) return
+  if (!newMemberName.trim() || !newMemberEmail.trim() || !newMemberRole || !project) return
 
-    const newMember = {
-      id: `member-${Date.now()}`,
-      name: newMemberEmail.split("@")[0],
-      email: newMemberEmail,
-      initials: newMemberEmail.substring(0, 2).toUpperCase(),
-      role: newMemberRole,
-      status: "invited",
-      joinedAt: new Date().toISOString(),
-    }
+  const initials = newMemberName
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .toUpperCase()
+    .slice(0, 2)
 
-    const updatedProject = {
-      ...project,
-      members: [...(project.members || []), newMember],
-      updatedAt: new Date().toISOString(),
-    }
-
-    setProject(updatedProject)
-
-    // Update project in localStorage
-    const projects = JSON.parse(localStorage.getItem("synergy-projects") || "[]")
-    const updatedProjects = projects.map((p: any) => (p.id === params.id ? updatedProject : p))
-    localStorage.setItem("synergy-projects", JSON.stringify(updatedProjects))
-
-    setNewMemberEmail("")
-    setNewMemberRole("")
-    setIsAddMemberOpen(false)
+  const newMember = {
+    id: `member-${Date.now()}`,
+    name: newMemberName,
+    email: newMemberEmail,
+    initials,
+    role: newMemberRole,
+    joinedAt: new Date().toISOString(),
   }
+
+  const updatedProject = {
+    ...project,
+    members: [...(project.members || []), newMember],
+    updatedAt: new Date().toISOString(),
+  }
+
+  setProject(updatedProject)
+
+  const projects = JSON.parse(localStorage.getItem("synergy-projects") || "[]")
+  localStorage.setItem(
+    "synergy-projects",
+    JSON.stringify(projects.map((p: any) => (p.id === params.id ? updatedProject : p)))
+  )
+
+  setNewMemberName("")
+  setNewMemberEmail("")
+  setNewMemberRole("")
+  setIsAddMemberOpen(false)
+}
+
 
   if (!project) {
     return (
@@ -232,55 +243,74 @@ export default function ProjectWorkspace({ params }: { params: { id: string } })
             <div className="flex items-center space-x-4">
               {/* Team members */}
               <div className="hidden md:flex items-center space-x-2">
-                <div className="flex -space-x-2">
-                  {(project.members || []).slice(0, 4).map((member: any) => (
-                    <Avatar key={member.id} className="h-8 w-8 border-2 border-background">
-                      <AvatarImage src={member.avatar || "/placeholder.svg"} alt={member.name} />
-                      <AvatarFallback className="text-xs">{member.initials}</AvatarFallback>
-                    </Avatar>
-                  ))}
-                </div>
-                <Dialog open={isAddMemberOpen} onOpenChange={setIsAddMemberOpen}>
-                  <DialogTrigger asChild>
-                    <Button variant="outline" size="icon" className="h-8 w-8 bg-transparent">
-                      <UserPlus className="h-4 w-4" />
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent>
-                    <DialogHeader>
-                      <DialogTitle>Add Team Member</DialogTitle>
-                    </DialogHeader>
-                    <div className="space-y-4">
-                      <div>
-                        <Label htmlFor="email">Email Address</Label>
-                        <Input
-                          id="email"
-                          placeholder="colleague@company.com"
-                          value={newMemberEmail}
-                          onChange={(e) => setNewMemberEmail(e.target.value)}
-                        />
-                      </div>
-                      <div>
-                        <Label htmlFor="role">Role</Label>
-                        <Select value={newMemberRole} onValueChange={setNewMemberRole}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select role" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="developer">Developer</SelectItem>
-                            <SelectItem value="designer">Designer</SelectItem>
-                            <SelectItem value="manager">Project Manager</SelectItem>
-                            <SelectItem value="qa">QA Tester</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <Button className="w-full" onClick={handleAddMember}>
-                        Send Invitation
-                      </Button>
-                    </div>
-                  </DialogContent>
-                </Dialog>
-              </div>
+  <div className="flex -space-x-2">
+    {(project.members || []).slice(0, 4).map((member: any) => (
+      <Avatar
+        key={member.id}
+        className="h-8 w-8 border-2 border-background shadow-sm"
+        title={`${member.name} • ${member.role}`}
+      >
+        <AvatarFallback className="text-xs font-semibold bg-orange-500 text-white">
+          {member.initials}
+        </AvatarFallback>
+      </Avatar>
+    ))}
+  </div>
+
+  <Dialog open={isAddMemberOpen} onOpenChange={setIsAddMemberOpen}>
+    <DialogTrigger asChild>
+      <Button variant="outline" size="icon" className="h-8 w-8 bg-transparent">
+        <UserPlus className="h-4 w-4" />
+      </Button>
+    </DialogTrigger>
+    <DialogContent>
+      <DialogHeader>
+        <DialogTitle>Add Team Member</DialogTitle>
+      </DialogHeader>
+
+      <div className="space-y-4">
+        <div>
+          <Label>Name</Label>
+          <Input
+            placeholder="Full name"
+            value={newMemberName}
+            onChange={(e) => setNewMemberName(e.target.value)}
+          />
+        </div>
+
+        <div>
+          <Label>Email</Label>
+          <Input
+            placeholder="colleague@company.com"
+            value={newMemberEmail}
+            onChange={(e) => setNewMemberEmail(e.target.value)}
+          />
+        </div>
+
+        <div>
+          <Label>Role</Label>
+          <Select value={newMemberRole} onValueChange={setNewMemberRole}>
+            <SelectTrigger>
+              <SelectValue placeholder="Select role" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="Developer">Developer</SelectItem>
+              <SelectItem value="Designer">Designer</SelectItem>
+              <SelectItem value="Manager">Project Manager</SelectItem>
+              <SelectItem value="QA">QA Tester</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <Button className="w-full" onClick={handleAddMember}>
+          Add Member
+        </Button>
+      </div>
+    </DialogContent>
+  </Dialog>
+</div>
+
+
 
               {/* AI Assistant toggle button */}
               <Button
